@@ -1,0 +1,42 @@
+name: Fix flexible hair rig
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ice_crystal_ballerina_flight'
+      - 'tools/fix_hair.py'
+      - '.github/workflows/fix-hair.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fix-hair:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Blender
+        run: |
+          curl -L --fail --retry 3 -o blender.tar.xz \
+            https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+
+      - name: Prepare input
+        run: cp ice_crystal_ballerina_flight input.glb
+
+      - name: Add flexible hair bones and weights
+        env:
+          INPUT_GLB: ${{ github.workspace }}/input.glb
+          OUTPUT_GLB: ${{ github.workspace }}/ice_crystal_ballerina_flexible_hair.glb
+        run: |
+          blender-4.5.3-linux-x64/blender -b --python tools/fix_hair.py
+
+      - name: Upload repaired GLB
+        uses: actions/upload-artifact@v4
+        with:
+          name: ice-crystal-ballerina-flexible-hair
+          path: ice_crystal_ballerina_flexible_hair.glb
+          if-no-files-found: error
